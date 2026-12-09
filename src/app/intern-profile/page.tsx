@@ -102,26 +102,34 @@ function ProfileForm({ email }: { email: string }) {
 
   // Retrieve saved profile information from local storage
   useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem(storageKey);
+    const loadProfile = () => {
+      try {
+        const savedProfile = localStorage.getItem(storageKey);
 
-      if (savedProfile) {
-        const data = JSON.parse(savedProfile);
+        if (savedProfile) {
+          const data = JSON.parse(savedProfile);
 
-        setProfile({
-          ...initialProfile,
-          ...data.profile,
-        });
+          setProfile({
+            ...initialProfile,
+            ...data.profile,
+          });
 
-        setProfilePicture(data.profilePicture || null);
+          setProfilePicture(data.profilePicture || null);
+        }
+      } catch {
+        setMessageType('danger');
+        setMessage('Unable to load saved profile information.');
+      } finally {
+        setLoaded(true);
       }
-    } catch {
-      setMessageType('danger');
-      setMessage('Unable to load saved profile information.');
-    } finally {
-      setLoaded(true);
-    }
-  }, [storageKey]);
+    };
+
+  // Schedule profile loading outside the synchronous effect
+  const timeout = window.setTimeout(loadProfile, 0);
+
+  // Clean up when the component unmounts
+  return () => window.clearTimeout(timeout);
+}, [storageKey]);
 
   // Handle profile picture upload
   const handleImageUpload = (
